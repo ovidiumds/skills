@@ -16,7 +16,7 @@ The page is a claude.ai artifact. You get your own copy, and only you can open i
 Clone this repo into your skills folder, then ask Claude to set it up:
 
 ```bash
-git clone <this repo's URL> ~/.claude/skills/donext
+git clone https://github.com/ovidiumds/skills.git ~/.claude/skills/donext
 ```
 
 Then, in the Claude desktop app's Code tab, say **"set up doNext"**.
