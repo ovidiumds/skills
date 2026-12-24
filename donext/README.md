@@ -7,8 +7,8 @@ The page is a claude.ai artifact. You get your own copy, and only you can open i
 ## What you need
 
 - A Mac with the Claude desktop app (Code tab).
-- The GitHub CLI, signed in (`gh auth login`), for your PRs and reviews.
-- The Claude connectors for the sources you want: Slack, Gmail, Google Calendar, Notion, Sentry. You can switch any source off later.
+- The Claude connectors for the tools you work in: Slack, Gmail, Google Calendar, Notion, Sentry, or others such as a ticket desk. Set up finds the ones you have and switches on only those.
+- Only if you work with code: the GitHub CLI, signed in (`gh auth login`), for your PRs and reviews.
 - Optional: Apple Notes (an extension in the Claude desktop app). The Chrome tabs and Notion inbox sources need private Chrome extensions, so leave them off.
 
 ## Install
@@ -40,7 +40,7 @@ Claude moves your data forward if the new version needs it, and updates the page
 You are setting doNext up for a new owner. Work through these steps in order.
 
 1. **Check the folder.** `~/.claude/skills/donext` must be the repo's `donext` folder (a link to it), with `SKILL.md` at its top. If it isn't, ask the owner before you move or link anything.
-2. **Check the prerequisites.** Run `gh auth status`. List the connected connectors, and tell the owner which sources will be off because their connector is missing. Don't stop for an optional source.
+2. **Don't ask what you can look up.** Set up starts by checking every connector and `gh` on its own, and asks the owner only to confirm. Many owners have no GitHub; that's normal.
 3. **Run the set up.** Follow "Set up (first run)" in `SKILL.md`, step by step. It asks the owner a few questions, creates their copy of the page, registers the helper `runner_mcp.py` in the Claude desktop app, creates the doNext sidebar section and session, and schedules the 15-minute sync.
 4. **Remember who owns the code.** The `maintainer` in `SKILL.md` is the original author, not this owner. Any change this owner makes to the skill is a fork, versioned as `SKILL.md` describes under "Changing the page or the skill". Updates come from `git pull` in the repo, then the "Update the page" flow in `SKILL.md`.
 5. **Finish with the owner.** Tell them to restart the Claude app, so it loads the helper. Then they open the page, switch on their sources in Settings (the gear) and press **Plan my day**.
