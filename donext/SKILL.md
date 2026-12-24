@@ -1,6 +1,6 @@
 ---
 name: donext
-version: 3.28.0
+version: 3.28.1
 maintainer: ovidiumds
 description: doNext, a personal day page (a claude.ai artifact) that Claude fills with your day's work and plan. Use when someone says "plan my day", "daily planning", "prep my todo list", "set up doNext", "test doNext onboarding", "update doNext" (or the old "Today page" wording), when they start a new day, or when the page sends a request (full_refresh, replan_day, run_sync, refresh_source). Builds the page on first use, plans the day from the sources chosen in its Settings, keeps it fresh every 15 minutes, and updates it to new versions without touching its data.
 ---
@@ -126,6 +126,14 @@ The write only creates the card. If it is refused because the document exists, t
 
 ## Update the page
 Updates ship as a new version of this skill. The page's data is never rebuilt: republishing the HTML to the same URL keeps the database as it is, and data only changes through the migrations below.
+**Download the latest version first,** unless `skillVersion` in `~/.claude/donext.json` has a `-fork-` suffix: then the owner changed the skill, a download would overwrite their changes, and step 0 decides. If `~/.claude/skills/donext` is a link, it points into a git clone of the repo (the maintainer's install): `git pull` there. Otherwise run:
+
+```bash
+mkdir -p ~/.claude/skills && curl -fsSL https://codeload.github.com/ovidiumds/skills/tar.gz/main | tar -xz --strip-components=1 -C ~/.claude/skills skills-main/donext
+```
+
+Then read this file again, because the rest of this flow may have changed. If the version didn't change, tell the owner they already have the latest and stop.
+
 0. **Check for a fork first.** Read the three versions (master, page, installed). If the page's version or the installed versions carry a `-fork-` suffix, this copy has diverged from the master: **stop and don't change anything.** Tell the owner which versions you found (for example "master 1.4.0, your page 1.3.5-fork-16-dec-26"), that their copy has local changes the update would overwrite, and that they decide how to proceed. Do the same if the page's version is newer than the master's.
 1. Read `~/.claude/donext.json` and `config/meta` from the page.
 2. Data first: for every migration in `MIGRATIONS.md` newer than `meta.schemaVersion`, in order, read the documents it names, apply its steps with pinned writes (`if_version`), and set `meta.schemaVersion` to that migration's number after each one. If a step can't be applied, stop and tell the owner; never delete their data to make a migration pass.
