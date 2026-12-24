@@ -17,15 +17,17 @@ In the Claude desktop app's Code tab, say:
 
 > install doNext from https://github.com/ovidiumds/skills
 
-Claude downloads the skill into `~/.claude/skills/donext` and sets it up with you. You need no GitHub account and no `git`. To download it yourself instead, run this in Terminal, then say **"set up doNext"**:
+Claude downloads the latest release into `~/.claude/skills/donext` and sets it up with you. You need no GitHub account and no `git`. To download it yourself instead, run this in Terminal, then say **"set up doNext"**:
 
 ```bash
-mkdir -p ~/.claude/skills && curl -fsSL https://codeload.github.com/ovidiumds/skills/tar.gz/main | tar -xz --strip-components=1 -C ~/.claude/skills skills-main/donext
+mkdir -p ~/.claude/skills && curl -fsSL https://github.com/ovidiumds/skills/releases/latest/download/donext.tar.gz | tar -xz -C ~/.claude/skills
 ```
 
 ## Updates
 
-Say **"update doNext"**. Claude downloads the latest version with the same command, then updates your page at the same link. Your items, plans and settings stay as they are; if a new version needs your data in another shape, Claude moves it forward.
+Updates are automatic. Each time Claude plans your day, it first checks for a new doNext release, installs it, and updates your page at the same link. Your items, plans and settings stay as they are; if a new version needs your data in another shape, Claude moves it forward. To update right away, say **"update doNext"**.
+
+Only releases reach you, never work in progress in this repo.
 
 Each release is listed in [MIGRATIONS.md](MIGRATIONS.md), newest first.
 
@@ -36,13 +38,13 @@ You are setting doNext up for a new owner. Work through these steps in order.
 1. **Download the skill** when `~/.claude/skills/donext/SKILL.md` doesn't exist yet:
 
    ```bash
-   mkdir -p ~/.claude/skills && curl -fsSL https://codeload.github.com/ovidiumds/skills/tar.gz/main | tar -xz --strip-components=1 -C ~/.claude/skills skills-main/donext
+   mkdir -p ~/.claude/skills && curl -fsSL https://github.com/ovidiumds/skills/releases/latest/download/donext.tar.gz | tar -xz -C ~/.claude/skills
    ```
 
    If `~/.claude/skills/donext` is already there, ask the owner before you replace it.
 2. **Don't ask what you can look up.** Set up starts by checking every connector and `gh` on its own, and asks the owner only to confirm. Many owners have no GitHub; that's normal.
 3. **Run the set up.** Follow "Set up (first run)" in `SKILL.md`, step by step. It asks the owner a few questions, creates their copy of the page, registers the helper `runner_mcp.py` in the Claude desktop app, creates the doNext sidebar section and session, and schedules the 15-minute sync.
-4. **Remember who owns the code.** The `maintainer` in `SKILL.md` is the original author, not this owner. Any change this owner makes to the skill is a fork, versioned as `SKILL.md` describes under "Changing the page or the skill". Updates are the "Update the page" flow in `SKILL.md`, which downloads the latest version first.
+4. **Remember who owns the code.** The `maintainer` in `SKILL.md` is the original author, not this owner. Any change this owner makes to the skill is a fork, versioned as `SKILL.md` describes under "Changing the page or the skill". Updates are automatic: planning runs `self_update.py`, which installs the latest GitHub release. "Update the page" in `SKILL.md` covers an update on request.
 5. **Finish with the owner.** Tell them to restart the Claude app, so it loads the helper. Then they open the page, switch on their sources in Settings (the gear) and press **Plan my day**.
 
 Notes:

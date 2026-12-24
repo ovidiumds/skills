@@ -1,6 +1,6 @@
 ---
 name: donext
-version: 3.28.1
+version: 3.29.0
 maintainer: ovidiumds
 description: doNext, a personal day page (a claude.ai artifact) that Claude fills with your day's work and plan. Use when someone says "plan my day", "daily planning", "prep my todo list", "set up doNext", "test doNext onboarding", "update doNext" (or the old "Today page" wording), when they start a new day, or when the page sends a request (full_refresh, replan_day, run_sync, refresh_source). Builds the page on first use, plans the day from the sources chosen in its Settings, keeps it fresh every 15 minutes, and updates it to new versions without touching its data.
 ---
@@ -14,7 +14,7 @@ Files in this folder:
 - `PLANNING.md`: how to plan the day (collect every source, deduplicate, write items and the timeline).
 - `SYNC_TASK.md`: the prompt of the 15-minute scheduled task `donext-sync`.
 - `MIGRATIONS.md`: what changed in the data shape between versions, and how to move data forward.
-- Scripts: `sync_prs.py`, `sync_sessions.py`, `slack_refs.py`, `slack_close.py` (marks Slack items solved after the owner ticks them), `pr_event.py` (puts a PR on the board the moment a session opens it), `card_check.py` (refuses a write that would put a PR or a Sentry issue on a second card), `calendar_sync.py`, `claude_sessions.py`, `avatars.py`, `slack_faces.py` (Slack profile pictures for `lists/faces`), `notion_rows.py` and `sync_notion.py` (open Notion rows on the board; only for owners who use the notion-inbox Chrome extension).
+- Scripts: `self_update.py` (installs the latest GitHub release; planning runs it first), `sync_prs.py`, `sync_sessions.py`, `slack_refs.py`, `slack_close.py` (marks Slack items solved after the owner ticks them), `pr_event.py` (puts a PR on the board the moment a session opens it), `card_check.py` (refuses a write that would put a PR or a Sentry issue on a second card), `calendar_sync.py`, `claude_sessions.py`, `avatars.py`, `slack_faces.py` (Slack profile pictures for `lists/faces`), `notion_rows.py` and `sync_notion.py` (open Notion rows on the board; only for owners who use the notion-inbox Chrome extension).
 
 Local file: `~/.claude/donext.json` holds `{"artifactUrl": "...", "skillVersion": "...", "pageVersion": "...", "sessionId": "..."}` for this Mac: the skill and page versions installed here, and the doNext session, the Claude session where the page sends planning and replanning (the helper creates it on first use). Every flow below starts by reading it.
 
@@ -126,13 +126,7 @@ The write only creates the card. If it is refused because the document exists, t
 
 ## Update the page
 Updates ship as a new version of this skill. The page's data is never rebuilt: republishing the HTML to the same URL keeps the database as it is, and data only changes through the migrations below.
-**Download the latest version first,** unless `skillVersion` in `~/.claude/donext.json` has a `-fork-` suffix: then the owner changed the skill, a download would overwrite their changes, and step 0 decides. If `~/.claude/skills/donext` is a link, it points into a git clone of the repo (the maintainer's install): `git pull` there. Otherwise run:
-
-```bash
-mkdir -p ~/.claude/skills && curl -fsSL https://codeload.github.com/ovidiumds/skills/tar.gz/main | tar -xz --strip-components=1 -C ~/.claude/skills skills-main/donext
-```
-
-Then read this file again, because the rest of this flow may have changed. If the version didn't change, tell the owner they already have the latest and stop.
+**Get the latest release first:** run `python3 ~/.claude/skills/donext/self_update.py`. It skips an install linked to a git clone (the maintainer's: `git pull` there instead) and one whose owner changed the skill (a `-fork-` version; step 0 handles it). If it printed `updated`, read this file again, because the rest of this flow may have changed. If it printed `current` and the page and `config/meta` already have this version, tell the owner they have the latest and stop.
 
 0. **Check for a fork first.** Read the three versions (master, page, installed). If the page's version or the installed versions carry a `-fork-` suffix, this copy has diverged from the master: **stop and don't change anything.** Tell the owner which versions you found (for example "master 1.4.0, your page 1.3.5-fork-16-dec-26"), that their copy has local changes the update would overwrite, and that they decide how to proceed. Do the same if the page's version is newer than the master's.
 1. Read `~/.claude/donext.json` and `config/meta` from the page.
@@ -143,7 +137,12 @@ Then read this file again, because the rest of this flow may have changed. If th
 
 ## Changing the page or the skill: every change is versioned
 Any change to how the page looks or works, or to this skill's files, gets a new version, whoever makes it and however (through this skill, by hand, or by asking Claude in any chat). There are two kinds of change:
-- **A release** by the maintainer (`maintainer` above, a GitHub login), made in the master copy of this skill: bump `version` here and `PAGE_VERSION` in `today.html` (patch for fixes, minor for features), add a line to the version notes in `MIGRATIONS.md`, and publish.
+- **A release** by the maintainer (`maintainer` above, a GitHub login), made in the master copy of this skill: bump `version` here and `PAGE_VERSION` in `today.html` (patch for fixes, minor for features), add a line to the version notes in `MIGRATIONS.md`, and publish. Then ship it as a GitHub release, because owners' installs only ever see releases, never plain pushes:
+  1. Commit in the repo and push.
+  2. `git tag v<version> && git push origin v<version>`
+  3. `git archive --format=tar.gz -o /tmp/donext.tar.gz v<version> donext`
+  4. `gh release create v<version> /tmp/donext.tar.gz --repo ovidiumds/skills --title "doNext <version>" --notes "<its MIGRATIONS.md line>"`
+  Owners get it the next time they plan their day. A push without a release reaches nobody.
 - **A fork**: any change made by someone else, or any local change that isn't going into the master skill. Keep the version it started from and add `-fork-<dd>-<mon>-<yy>` with the day it diverged, in lower case: `1.3.5` changed on 5 December 2027 becomes `1.3.5-fork-05-dec-27`. Write it to `PAGE_VERSION` in the page that's published, to `config/meta.pageVersion`, and to `pageVersion` (and `skillVersion`, if the skill files changed) in the local file. A fork that changes again keeps its suffix and its first date.
 
 Before changing anything, check who is asking: compare the owner's GitHub login (`gh api user --jq .login`) with `maintainer`. When in doubt, it's a fork.

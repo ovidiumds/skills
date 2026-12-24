@@ -104,6 +104,11 @@ Only with the tab-bridge Chrome extension: `node ~/workspace/tab-bridge/dist/cli
 
 ## Steps
 
+### Update first
+Run `python3 ~/.claude/skills/donext/self_update.py` before anything else. It installs the latest doNext release from GitHub when there is a newer one, and prints one line:
+- `current …` or `skipped: …`: plan as usual.
+- `updated A -> B`: the skill's files changed under you. Read `SKILL.md` again and run its "Update the page" flow from step 0, which moves the data and the page to the new version, then read this file again and plan with the new version. Tell the owner in one line which version they got.
+
 ### Preflight
 Check every enabled source with one cheap call, in parallel (Slack user search, `gh auth status`, Gmail search with page size 1, `list_calendars`, `notion-get-self`, Sentry `whoami`, the sessions script, the extensions' status). Write the result to `config/status` on the page as `{<source key>: {ok, checkedAt, error}}`: the Settings page shows it. Fix only what's cheap (load deferred tools, restart an extension's daemon). If a source is still failing, stop and tell the owner which one and the one thing they have to do; don't plan around a broken source unless they switch it off in Settings.
 
