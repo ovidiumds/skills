@@ -1,6 +1,6 @@
 ---
 name: donext
-version: 3.27.1
+version: 3.28.0
 maintainer: ovidiumds
 description: doNext, a personal day page (a claude.ai artifact) that Claude fills with your day's work and plan. Use when someone says "plan my day", "daily planning", "prep my todo list", "set up doNext", "test doNext onboarding", "update doNext" (or the old "Today page" wording), when they start a new day, or when the page sends a request (full_refresh, replan_day, run_sync, refresh_source). Builds the page on first use, plans the day from the sources chosen in its Settings, keeps it fresh every 15 minutes, and updates it to new versions without touching its data.
 ---
@@ -26,7 +26,13 @@ Three versions matter, and they can differ:
 - **Installed**: `skillVersion` and `pageVersion` in the local file.
 
 Load the `claude-artifacts` tools (`get_artifact`, `publish_files`, `db_get`, `db_list`, `db_query`, `db_write`) with ToolSearch before the first call. Older sessions have `Artifact` and `ArtifactData` instead; they do the same.
-Some sessions have the `claude-artifacts` server instead of those two tools. Use its `db_get` / `db_list` / `db_write` (with `ifVersion`) for the data, and `publish_files` with the page as `index.html` to publish. It takes a complete HTML document, so wrap `today.html` in the head the live page already has (read its first line with `read_artifact`, `limit: 2`) and close it with `</body></html>`. Capabilities change with `declare_capabilities`, before publishing a page that needs them.
+Some sessions have the `claude-artifacts` server instead of those two tools. Use its `db_get` / `db_list` / `db_write` (with `ifVersion`) for the data, and `publish_files` with the page as `index.html` to publish. It takes a complete HTML document, so wrap `today.html`: start with the head below on one line, with nothing between its tags, then `today.html`, then `</body></html>`. The same head works for a new page and for an update.
+
+```
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+```
+
+`publish_files` takes no capabilities: set them with `declare_capabilities`, right after a new page is created, and before publishing a page that needs new ones.
 
 ## Which flow
 
@@ -49,24 +55,40 @@ A planning or replanning session is titled after the day it plans, as `doNext fo
 
 ## Set up (first run)
 1. **Find out everything you can before asking anything.** Owners aren't all engineers: many have no GitHub and some use tools this skill doesn't know. Check every source in parallel, each with one cheap call, and keep what it says about the owner. Load deferred connector tools with ToolSearch first.
-   - **Slack:** the signed-in user's profile (`slack_read_user_profile` with no user id, or `slack_search_users` on their email): display name, real name, user id and the workspace domain.
-   - **Gmail:** a search with page size 1 gives the account's email address.
-   - **Google Calendar:** `list_calendars`: the primary calendar is the owner's email and time zone. Note on-call and holiday calendars for the Calendar source's fields.
+   - **Slack:** the signed-in user's profile (`slack_read_user_profile` with no user id): display name, real name and user id. The profile has no workspace domain: take it from the permalink of one of their messages (`slack_search_public_and_private` with `from:<@their id>`, limit 1).
+   - **Google Calendar:** `list_calendars`. The primary calendar's id is the owner's email; take the email from here, not from Gmail, which can show a `+` alias. Note on-call calendars, holiday calendars and personal calendars shared with this account for the Calendar source's fields.
+   - **Gmail:** a search with page size 1 shows that it answers.
    - **GitHub:** `gh auth status`. Only when it is signed in: `gh api user --jq .login` and `gh api user/orgs --jq '.[].login'`. No `gh`, or not signed in, means the owner works without GitHub: that's normal, not an error.
    - **Notion:** `notion-get-self`. **Sentry:** `whoami`. **Claude sessions:** the sessions script runs. **Apple Notes:** `list_notes` with a limit of 1.
    - **Notion inbox** and **Chrome tabs:** each needs its Chrome extension. Check that its command answers (`node ~/workspace/notion-inbox/dist/cli/index.js inbox --limit 1`, `node ~/workspace/tab-bridge/dist/cli/index.js state`); a missing folder means the owner doesn't have it.
    - **Other connectors:** list the connectors this session has. One that holds the owner's work but has no source of its own here (a ticket desk such as Zendesk or Intercom, a tracker such as Jira or Linear) is a candidate custom source.
    - Name: take the first name from the Slack profile, else from the Google account, else from `notion-get-self`.
-2. **Confirm in one message.** Show what you found as a short list: their name and email, and each source as on (it answered) or off (not connected, with the one thing they'd do to connect it). Offer each candidate custom source in the same list. Ask only for what you couldn't find and need, then one question: "Is this right?" Don't ask for GitHub, Notion or anything else the owner doesn't use.
+   - Pick the board: [Engineering](#board-presets) when GitHub answered, else [General](#board-presets), with a Tickets section when a ticket desk is connected.
+2. **Confirm in one message.** Open with one line on why sources matter: doNext only knows what it can see, so it works best when every place where work reaches the owner is connected to Claude. Then show, as a short list:
+   - their name and email
+   - each source that answered, as on
+   - each standard source that is missing (Slack, Gmail, Google Calendar, Notion): what they'd miss without it, in one line ("without Calendar, your day has no meetings in it"), and how to connect it. Leave out GitHub, Sentry, Claude sessions and the Chrome extensions for an owner without GitHub: those are for engineers.
+   - each candidate custom source, offered
+   - the board they'll start with: its sections, in one line
+   Then ask where else work reaches them (a ticket desk, a tracker, a shared inbox, a chat app), and look up each answer with `search_mcp_registry`: say which connector to add, or that there is none yet. End with one question: "Is this right?" Ask only for what you couldn't find and need.
 3. Publish the page: copy `today.html` to a scratch file, keep its `<title>` (doNext), and publish it with the Artifact tool as a new artifact, icon `calendar`, with capabilities `{"db": {"rules": [{"path": "", "read": "admin", "write": "admin"}]}, "desktop": {}, "mcp": {"servers": [{"server": "host:donext-runner", "tools": ["run_request", "ask_session", "open_link"]}]}}`. Add `mcp` servers for the optional extras the owner uses (tab-bridge: `{"server": "host:tab-bridge", "tools": ["tabs_open"]}`; Slack: `{"server": "Slack", "tools": ["slack_send_message_draft", "slack_send_message", "slack_search_users"]}`, for hand-off drafts and for finding Slack member IDs from names in Settings).
 4. Write the first documents with one `db_write` to the new page:
-   - `config/settings`: `you` from steps 1 and 2 (leave `githubLogin` and `githubOrgs` empty for an owner without GitHub); each source in the page's `SOURCES` list with `enabled: true` only when it answered in step 1 and the owner kept it, `enabled: false` otherwise; `customSources` for the ones the owner accepted, each with `name` and `instructions` that say what to collect with which connector tool (for example "Zendesk: tickets assigned to me that aren't solved, with `search_tickets`; one item per ticket, linked"); with GitHub off, `display.header.prs: false`; empty `sections` and `planning` (the page shows its defaults).
+   - `config/settings`: `you` from steps 1 and 2 (leave `githubLogin` and `githubOrgs` empty for an owner without GitHub); each source in the page's `SOURCES` list with `enabled: true` only when it answered in step 1 and the owner kept it, `enabled: false` otherwise; `customSources` for the ones the owner accepted, each with `name` and `instructions` that say what to collect with which connector tool (for example "Zendesk: tickets assigned to me that aren't solved, with `search_tickets`; one item per ticket, linked"); with GitHub off, `display.header.prs: false`; `sections` from the [board preset](#board-presets); empty `planning` (the page shows its defaults). Calendar fields are text, comma-separated: `onCall` and `holidays` hold calendar names, `personal` holds calendar ids.
    - `config/meta`: `{schemaVersion: <latest in MIGRATIONS.md>, pageVersion: <PAGE_VERSION in today.html>, skillVersion: <this skill's version>, updatedAt: <now>}`.
 5. So the page can hand work to Claude on this Mac (cards, plan, replan, refreshes) and open Claude links: register the helper in the Claude desktop app's own config, which is where the app window finds local MCP servers: add `"donext-runner": {"command": "<full path to python3>", "args": ["<home>/.claude/skills/donext/runner_mcp.py"]}` under `mcpServers` in `~/Library/Application Support/Claude/claude_desktop_config.json` (keep everything else in the file; the owner restarts Claude after).
 6. Make sure the Code tab sidebar has a section named "doNext": `list_sections`, and `create_section` with that name if it is missing. Planning sessions file themselves there.
 7. Save `~/.claude/donext.json` with the URL and the skill version. Then create the doNext session: `python3 ~/.claude/skills/donext/runner_mcp.py --create-session` prints its id and saves it there. Switch that session to bypass permissions with `set_session_permission_mode` (the owner approves it in the app), so planning there runs without stopping to ask.
 8. Create the scheduled task `donext-sync` with `create_scheduled_task`: prompt = `SYNC_TASK.md` below its first line, cron `*/15 10-19 * * 1-5` (the default refresh hours, 10:00 to 19:30; keep it in line with Settings › Sources, see `set_sync_hours`).
 9. Tell the owner: open the page, check Settings (the gear) if they want to add a source later, then press Plan my day on the page (or say "plan my day"). The Claude button at the top opens the doNext session, where the planning happens. On a Mac with the Claude desktop app they can install the page as an app from its menu when that's available.
+
+### Board presets
+A preset is only the board a new owner starts with. It sets `sections` in `config/settings`, and the owner changes anything later on the board or in Settings. Custom sections have a `key`, a `title`, a `column` (1 to 5) and a `rule`: plain words that tell planning which cards go there.
+
+- **Engineering**, for an owner with GitHub: empty `sections`. The page shows its built-in sections: captured, waiting on me, up next, PR reviews, merge train, PRs to refine, drafts and backlog.
+- **General**, for everyone else: `hidden: ["prreviews", "train", "waiting", "ship"]`, and these custom sections:
+  - `followups`, "Follow-ups", column 2: "Things I promised in a meeting, thread or email, and haven't done yet."
+  - `waitingothers`, "Waiting on others", column 3: "Things I asked someone for and am still waiting on. Chase them when they're late."
+  - With a ticket desk: `tickets`, "Tickets", column 4: "Open tickets assigned to me." Add other sections that fit the owner's tools the same way, for example "To test" for someone in QA.
 
 ## Test onboarding
 The maintainer uses this to see setup the way a new owner would, on their own Mac and account, without touching their real doNext. Run it in a new session. Test mode changes only where things are written: everything else runs exactly as for a new owner. Don't ask the tester who they are or which tools they have, and don't assume anything you know about them; find it out as [Set up](#set-up-first-run) does.
