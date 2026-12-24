@@ -1,6 +1,6 @@
 ---
 name: donext
-version: 3.25.0
+version: 3.25.1
 maintainer: ovidiumds
 description: doNext, a personal day page (a claude.ai artifact) that Claude fills with your day's work and plan. Use when someone says "plan my day", "daily planning", "prep my todo list", "set up doNext", "update doNext" (or the old "Today page" wording), when they start a new day, or when the page sends a request (full_refresh, replan_day, run_sync, refresh_source). Builds the page on first use, plans the day from the sources chosen in its Settings, keeps it fresh every 15 minutes, and updates it to new versions without touching its data.
 ---
