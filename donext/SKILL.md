@@ -1,8 +1,8 @@
 ---
 name: donext
-version: 3.25.1
+version: 3.26.0
 maintainer: ovidiumds
-description: doNext, a personal day page (a claude.ai artifact) that Claude fills with your day's work and plan. Use when someone says "plan my day", "daily planning", "prep my todo list", "set up doNext", "update doNext" (or the old "Today page" wording), when they start a new day, or when the page sends a request (full_refresh, replan_day, run_sync, refresh_source). Builds the page on first use, plans the day from the sources chosen in its Settings, keeps it fresh every 15 minutes, and updates it to new versions without touching its data.
+description: doNext, a personal day page (a claude.ai artifact) that Claude fills with your day's work and plan. Use when someone says "plan my day", "daily planning", "prep my todo list", "set up doNext", "test doNext onboarding", "update doNext" (or the old "Today page" wording), when they start a new day, or when the page sends a request (full_refresh, replan_day, run_sync, refresh_source). Builds the page on first use, plans the day from the sources chosen in its Settings, keeps it fresh every 15 minutes, and updates it to new versions without touching its data.
 ---
 
 # doNext
@@ -34,6 +34,7 @@ Some sessions have the `claude-artifacts` server instead of those two tools. Use
 |---|---|
 | `~/.claude/donext.json` is missing but `~/.claude/today-page.json` exists (an install from before 2.0.0, when this was the Today page) | [Move from the old name](#move-from-the-old-name), then [Update](#update-the-page) |
 | `~/.claude/donext.json` is missing, or "set up doNext" | [Set up](#set-up-first-run) |
+| "test doNext onboarding" (often with a persona: who they are and which tools they have) | [Test onboarding](#test-onboarding) |
 | "update doNext", or `skillVersion` in the local file is older than this skill's `version` | [Update](#update-the-page) |
 | "plan my day", request `full_refresh` | `PLANNING.md` from the top |
 | request `replan_day` | `PLANNING.md`, section "Replan" |
@@ -57,6 +58,21 @@ A planning or replanning session is titled after the day it plans, as `doNext fo
 6. Save `~/.claude/donext.json` with the URL and the skill version. Then create the doNext session: `python3 ~/.claude/skills/donext/runner_mcp.py --create-session` prints its id and saves it there. Switch that session to bypass permissions with `set_session_permission_mode` (the owner approves it in the app), so planning there runs without stopping to ask.
 7. Create the scheduled task `donext-sync` with `create_scheduled_task`: prompt = `SYNC_TASK.md` below its first line, cron `*/15 10-19 * * 1-5` (the default refresh hours, 10:00 to 19:30; keep it in line with Settings › Sources, see `set_sync_hours`).
 8. Tell the owner: open the page, open Settings (the gear), switch on the sources they use and fill in their fields, then press Plan my day on the page (or say "plan my day"). The Claude button at the top opens the doNext session, where the planning happens. On a Mac with the Claude desktop app they can install the page as an app from its menu when that's available.
+
+## Test onboarding
+The maintainer uses this to see setup the way a new owner would, on their own Mac and account, without touching their real doNext. Run it in a new session.
+
+1. **Read the persona.** The tester names who they play and which tools that person has, for example "a support person with Slack, Gmail and Calendar, no GitHub". If they didn't say, ask once. Every tool they didn't list counts as missing, even when it is connected here: don't call it, and treat it the way a new owner without it would hit it. Write the persona down; you report against it at the end.
+2. **Switch to the test files.** In this session, every mention of `~/.claude/donext.json` in this skill and in `PLANNING.md` means `~/.claude/donext-test.json`, and planning collects into `/tmp/donext-test/<date>/` instead of `/tmp/donext/<date>/`. Never read or write `~/.claude/donext.json` or the real page here.
+3. **Run [Set up](#set-up-first-run) as written,** asking the tester the questions you would ask a new owner. They answer as the persona. Publish the page with the title "doNext (test)". Skip only these steps, because they would collide with the real install, and say for each one what a new owner would have seen:
+   - register the helper (it is already registered for the real page)
+   - create the doNext session (the real one exists)
+   - create the scheduled task `donext-sync` (there is one already)
+   - create the sidebar section (it exists)
+   Run every other step for real: the questions, the checks, the page, its first documents.
+4. **Plan the first day** when the tester says "plan my day" in this session: follow `PLANNING.md` against the test page. The test page's own buttons (Plan my day, Hand to Claude, refreshes) go through the shared helper, which only knows the real page, so tell the tester to look at the test page, not to press them.
+5. **Keep a log as you go.** Note every question you asked, every step that failed or needed the tester's help, every source that didn't fit the persona, and anything on the first board that made no sense for them (empty or irrelevant sections, wrong wording).
+6. **Report and clean up.** Give the tester the log, worst problem first, and the test page's link. Then ask whether to delete the test page (`delete_artifact`; they confirm it), `~/.claude/donext-test.json` and `/tmp/donext-test/`. Delete only what they agree to.
 
 ## Move from the old name
 Before 2.0.0 this skill was `today-page`. Move an old install over once, keeping everything:
