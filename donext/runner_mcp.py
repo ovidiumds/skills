@@ -4,7 +4,7 @@ The doNext page runs in a window that can't start programs or open claude:// lin
 local MCP servers the owner set up (`host:donext-runner`). This one has three tools:
 
 - `run_request` starts Claude Code with the doNext skill in the background on one of the page's
-  requests (refresh a source, sync now, full refresh). Nobody watches it; the result reaches the page
+  requests (refresh a source, sync now). Nobody watches it; the result reaches the page
   through its database.
 - `ask_session` opens a Claude session in the Claude app and adds a message to it, if there is one: a card's own
   session, or the doNext session, where planning and replanning happen. Claude answers the message in
@@ -36,7 +36,8 @@ APP_SESSIONS = Path.home() / "Library" / "Application Support" / "Claude" / "cla
 APP_CLAUDE = Path.home() / "Library" / "Application Support" / "Claude" / "claude-code"
 RUNS = Path(tempfile.gettempdir()) / "donext-runs"
 
-REQUESTS_FOR_THE_BACKGROUND = {"full_refresh", "refresh_source", "run_sync"}
+# Planning is never one of these: it opens a Claude session that the owner starts and watches.
+REQUESTS_FOR_THE_BACKGROUND = {"refresh_source", "run_sync"}
 
 # Claude Code gets the artifact tools (the page's database) only when it runs as the Claude app's.
 CLAUDE_APP_ENTRYPOINT = "claude-desktop"
@@ -200,7 +201,12 @@ def open_link(url: str) -> Dict[str, Any]:
         return {"opened": False, "reason": "not a Claude link"}
     # The page doesn't know this Mac's paths, so it names the doNext folder "donext".
     url = url.replace("folder=donext", "folder=" + quote(str(work_folder()), safe=""))
-    subprocess.run(["open", url], check=False)
+    # The helper ignores SIGCHLD, which hides exit codes, so it listens again while `open` runs.
+    ignored = signal.signal(signal.SIGCHLD, signal.SIG_DFL)
+    opened = subprocess.run(["open", url], capture_output=True, text=True)
+    signal.signal(signal.SIGCHLD, ignored)
+    if opened.returncode != 0:
+        return {"opened": False, "reason": opened.stderr.strip()}
     return {"opened": True}
 
 

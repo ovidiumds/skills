@@ -1,6 +1,6 @@
 ---
 name: donext
-version: 3.29.0
+version: 3.30.0
 maintainer: ovidiumds
 description: doNext, a personal day page (a claude.ai artifact) that Claude fills with your day's work and plan. Use when someone says "plan my day", "daily planning", "prep my todo list", "set up doNext", "test doNext onboarding", "update doNext" (or the old "Today page" wording), when they start a new day, or when the page sends a request (full_refresh, replan_day, run_sync, refresh_source). Builds the page on first use, plans the day from the sources chosen in its Settings, keeps it fresh every 15 minutes, and updates it to new versions without touching its data.
 ---
@@ -18,7 +18,7 @@ Files in this folder:
 
 Local file: `~/.claude/donext.json` holds `{"artifactUrl": "...", "skillVersion": "...", "pageVersion": "...", "sessionId": "..."}` for this Mac: the skill and page versions installed here, and the doNext session, the Claude session where the page sends planning and replanning (the helper creates it on first use). Every flow below starts by reading it.
 
-The page has no Claude of its own. It hands work to the Claude app on this Mac through the helper `runner_mcp.py`: a card goes to its own Claude session, or to a new session with the card filled in (ordinary work, wherever Claude starts new sessions); Plan my day and Replan open a new session with the request filled in, which the owner starts with Enter and watches; refreshes run in the background with `claude -p`. Planning, replanning and refreshes start in the doNext work folder, `~/doNext` (`workFolder` in `~/.claude/donext.json` to change it), which the helper sets up: a `.claude/settings.json` with bypass permissions, so planning doesn't stop to ask, and a `CLAUDE.md` pointing at this skill. It sits outside `.claude` because Claude asks before every edit in a folder inside it, even in bypass permissions. Run this skill's scripts from this folder (`cd ~/.claude/skills/donext`). The helper reloads itself when this skill is updated. Where the helper can't be reached (a browser), requests wait in the `requests` collection for the next sync.
+The page has no Claude of its own. It hands work to the Claude app on this Mac through the helper `runner_mcp.py`: a card goes to its own Claude session, or to a new session with the card filled in (ordinary work, wherever Claude starts new sessions); Plan my day and Replan open a new session with the request filled in, which the owner starts with Enter and watches. Planning never runs in the background: when Claude can't be opened, the page says so, with the request to paste by hand and how to fix the button. Refreshes run in the background with `claude -p`. Planning, replanning and refreshes start in the doNext work folder, `~/doNext` (`workFolder` in `~/.claude/donext.json` to change it), which the helper sets up: a `.claude/settings.json` with bypass permissions, so planning doesn't stop to ask, and a `CLAUDE.md` pointing at this skill. It sits outside `.claude` because Claude asks before every edit in a folder inside it, even in bypass permissions. Run this skill's scripts from this folder (`cd ~/.claude/skills/donext`). The helper reloads itself when this skill is updated. Where the helper can't be reached (a browser), requests wait in the `requests` collection for the next sync.
 
 Three versions matter, and they can differ:
 - **Master**: `version` at the top of this file, the skill as its maintainer released it.
@@ -47,6 +47,7 @@ Some sessions have the `claude-artifacts` server instead of those two tools. Use
 | request `run_sync` | run the scheduled task `donext-sync` now (`run_scheduled_task`); without that tool (a background run the page started), follow `SYNC_TASK.md` yourself, below its first line |
 | request `set_sync_hours` with `start` and `end` (both `HH:MM`, start before end) | set the hours: `update_scheduled_task` on `donext-sync` with cron `*/15 <start hour>-<last hour> * * 1-5` (last hour = the hour of `end`, or the one before when `end` is on the hour), then write them to `config/status.sync` |
 | request `refresh_source` with `source` | [Refresh one source](#refresh-one-source) |
+| "fix the doNext helper" | [Fix the helper](#fix-the-helper) |
 | a Claude session just opened a PR | [PR events](#pr-events) |
 
 Before planning, check the update rule: if the page is behind this skill, update it first, then plan.
@@ -80,6 +81,12 @@ A planning or replanning session is titled after the day it plans, as `doNext fo
 7. Save `~/.claude/donext.json` with the URL and the skill version. Then create the doNext session: `python3 ~/.claude/skills/donext/runner_mcp.py --create-session` prints its id and saves it there. Switch that session to bypass permissions with `set_session_permission_mode` (the owner approves it in the app), so planning there runs without stopping to ask.
 8. Create the scheduled task `donext-sync` with `create_scheduled_task`: prompt = `SYNC_TASK.md` below its first line, cron `*/15 10-19 * * 1-5` (the default refresh hours, 10:00 to 19:30; keep it in line with Settings › Sources, see `set_sync_hours`).
 9. Tell the owner: open the page, check Settings (the gear) if they want to add a source later, then press Plan my day on the page (or say "plan my day"). The Claude button at the top opens the doNext session, where the planning happens. On a Mac with the Claude desktop app they can install the page as an app from its menu when that's available.
+
+### Fix the helper
+The page's buttons open Claude through the helper `runner_mcp.py`. When they don't:
+1. Check the `donext-runner` entry in `~/Library/Application Support/Claude/claude_desktop_config.json` against step 5 above: it's there, its python3 path exists and runs, and the script path exists. Correct what's wrong and keep everything else in the file.
+2. Check that the helper answers: `echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | <python3 path> ~/.claude/skills/donext/runner_mcp.py` prints its three tools.
+3. Tell the owner to quit Claude (⌘Q) and reopen it, which loads the helper, then press the button again.
 
 ### Board presets
 A preset is only the board a new owner starts with. It sets `sections` in `config/settings`, and the owner changes anything later on the board or in Settings. Custom sections have a `key`, a `title`, a `column` (1 to 5) and a `rule`: plain words that tell planning which cards go there.

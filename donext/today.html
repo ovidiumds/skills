@@ -497,6 +497,14 @@ img.av, .who img { outline: 0.5px solid color-mix(in srgb, var(--label) 18%, tra
 .now .title { font-family: var(--font-display); font-size: 22px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.2; }
 .now .sub { color: var(--secondary); font-size: 15px; }
 .now .row-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.plan-help { width: min(480px, calc(100vw - 32px)); box-sizing: border-box; max-height: calc(100vh - 32px); overflow-y: auto; padding: 24px; border: 0; border-radius: 18px; background: var(--card); color: var(--label); box-shadow: var(--shadow); font-size: 15px; line-height: 1.45; }
+.plan-help::backdrop { background: rgba(0, 0, 0, .45); }
+.plan-help h2 { margin: 0 0 6px; font-size: 20px; }
+.plan-help h3 { margin: 18px 0 4px; font-size: 15px; }
+.plan-help p { margin: 0; color: var(--secondary); }
+.plan-help ol { margin: 0 0 10px; padding-left: 20px; color: var(--secondary); }
+.plan-help textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 0; border-radius: 10px; background: var(--fill); color: var(--label); font: inherit; font-size: 13px; resize: none; }
+.plan-help .row-actions { display: flex; gap: 8px; margin-top: 20px; }
 .pill.soft { background: var(--fill); color: var(--blue); }
 .pill { background: var(--blue); color: #fff; font-weight: 600; font-size: 15px; padding: 8px 20px; border-radius: 999px; }
 .pill:disabled { opacity: .55; cursor: default; }
@@ -1086,6 +1094,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   <div id="lanes"></div>
   </div>
 </div>
+
+<dialog class="plan-help" id="plan-help" aria-labelledby="plan-help-title"></dialog>
 
 <div class="hist-veil" id="history" hidden>
   <aside class="hist" role="dialog" aria-modal="true" aria-label="History">
@@ -2028,9 +2038,9 @@ function renderUnplanned() {
   document.getElementById("now").innerHTML = `
     <div class="kicker"><b>Not planned yet</b></div>
     <div class="title">Today has no plan yet</div>
-    <div class="sub">${asked && state.planVia === "queue" ? "Saved for Claude's next background sync, within 15 minutes in working hours. Today's plan shows up here when it's done." : asked && state.planVia === "session" ? "Press Enter in the new Claude session to start. Claude collects Slack, Notion, GitHub, mail and calendar there, and today's plan shows up here in about ten minutes." : asked ? "Claude is collecting Slack, Notion, GitHub, mail and calendar. Today's plan shows up here when it's done." : "Claude collects Slack, Notion, GitHub, mail and calendar, then plans my day. It takes about ten minutes."}${lastDay ? ` Until then, the lists keep what ${esc(lastLabel)}'s plan left open.` : ""}</div>
+    <div class="sub">${asked ? "Press Enter in the new Claude session to start. Today's plan shows up here about ten minutes later." : "Claude opens, collects from my sources and plans my day. It takes about ten minutes."}${lastDay ? ` Until then, the lists keep what ${esc(lastLabel)}'s plan left open.` : ""}</div>
     <div class="row-actions">
-      <button class="pill" data-act="planday" ${asked ? "disabled" : ""}>${asked ? "Planning…" : "Plan my day"}</button>
+      ${asked ? `<button class="pill soft" data-act="planhelp">Claude didn't open?</button>` : `<button class="pill" data-act="planday">Plan my day</button>`}
       ${lastDay ? `<button class="pill soft" data-act="pick" data-day="${lastDay}">See ${esc(lastLabel)}</button>` : ""}
     </div>`;
 }
@@ -2293,7 +2303,7 @@ function prUrlFor(number) {
    Everything personal lives in config/settings in this page's database, so anyone can run their own copy.
    The planning skill and the 15-minute sync read the same document. config/meta records which version of
    the page and of the data shape this copy is on, so the skill can migrate data before it republishes. */
-const PAGE_VERSION = "3.29.0";
+const PAGE_VERSION = "3.30.0";
 const SCHEMA_VERSION = 9;
 const SECTION_DEFAULTS = { manual: "Manually captured", unblock: "Stuff waiting on me", upnext: "Up next", prreviews: "Unblock PRs waiting review", train: "Merge train", waiting: "My PRs to be refined", ship: "Draft PRs", decide: "Backlog" };
 /* Sections whose title I can rename on the board: the built-in ones and my custom ones. */
@@ -2930,7 +2940,7 @@ function renderFreshness() {
   document.getElementById("sync-menu").innerHTML = `<div class="fr-head">Last refreshed</div>${freshnessRows().map(r => {
     const needsClaude = r.act !== "reload";
     return `<div class="fr"><span class="fr-name">${esc(r.name)}<span class="fr-note">${esc(r.note)}</span></span><span class="fr-at num">${esc(when(r.at))}</span>
-      <button class="ib fr-go" data-act="${r.act || "refreshsource"}" data-source="${esc(r.key)}" data-name="${esc(r.name)}" ${needsClaude && !reach ? "disabled" : ""} aria-label="Refresh ${esc(r.name)}"${tipAttrs(`Refresh ${r.name}`, needsClaude ? "Claude does it in the background on this Mac" : "")}><svg viewBox="0 0 16 16"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2v3h-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`;
+      <button class="ib fr-go" data-act="${r.act || "refreshsource"}" data-source="${esc(r.key)}" data-name="${esc(r.name)}" ${needsClaude && !reach ? "disabled" : ""} aria-label="Refresh ${esc(r.name)}"${tipAttrs(`Refresh ${r.name}`, r.act === "runcollect" ? "Opens Claude to do it" : needsClaude ? "Claude does it in the background on this Mac" : "")}><svg viewBox="0 0 16 16"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2v3h-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`;
   }).join("")}${reach ? "" : `<div class="fr-foot">Open this page on claude.ai to refresh sources.</div>`}`;
 }
 /* ---------- handing work to Claude ----------
@@ -2950,11 +2960,21 @@ async function runner(tool, input) {
   } catch { return null; }
 }
 
-/* The app's window follows only https:// links, so Claude links open through the helper there. */
+/* Opens a Claude link and says how it went: "opened"; "nohelper" when the doNext helper doesn't answer;
+   "noclaude" when macOS couldn't open the Claude app. The Claude app's windows follow only https:// links,
+   so there the helper opens it. A browser opens it itself, and never says whether that worked. */
+async function openClaudeLink(url) {
+  if (app.installed === "unavailable") { window.open(url, "_blank", "noopener"); return "opened"; }
+  const answer = await runner("open_link", { url });
+  return answer?.opened ? "opened" : answer ? "noclaude" : "nohelper";
+}
+const COULD_NOT_OPEN = {
+  nohelper: "Claude didn't open: the doNext helper isn't running. Quit Claude (⌘Q) and reopen it.",
+  noclaude: "macOS couldn't open the Claude app. Open it once yourself, then try again.",
+};
 async function openInClaude(url) {
-  if (app.installed !== "inside") return window.open(url, "_blank", "noopener");
-  const opened = (await runner("open_link", { url }))?.opened;
-  toast(opened ? "Opened in Claude" : "Couldn't open Claude. Run the doNext setup on this Mac.", { done: opened });
+  const outcome = await openClaudeLink(url);
+  toast(COULD_NOT_OPEN[outcome] || "Opened in Claude", { done: outcome === "opened" });
 }
 
 /* A card as Claude reads it: what it is, what to do next, my notes and its links. */
@@ -2992,7 +3012,8 @@ async function handToClaude(ids) {
 const newClaudeSession = message => openInClaude(`claude://code/new?${new URLSearchParams({ q: message.slice(0, PREFILL_LIMIT) })}`);
 /* Opens a new session for doNext's own work (planning, replanning, its settings) in the doNext folder, filed under
    the doNext section of the sidebar. In the app the helper turns "donext" into the folder's path. */
-const newDoNextSession = message => openInClaude(`claude://code/new?${new URLSearchParams({ q: `${FILE_IN_DONEXT_SECTION}\n\n${message}`.slice(0, PREFILL_LIMIT), ...(app.installed === "inside" && { folder: "donext" }) })}`);
+const doNextSessionLink = message => `claude://code/new?${new URLSearchParams({ q: `${FILE_IN_DONEXT_SECTION}\n\n${message}`.slice(0, PREFILL_LIMIT), ...(app.installed !== "unavailable" && { folder: "donext" }) })}`;
+const newDoNextSession = message => openInClaude(doNextSessionLink(message));
 /* The first step of every planning session, so they all sit under the doNext section of the sidebar. */
 const FILE_IN_DONEXT_SECTION = 'Before anything else, file this session under the "doNext" section of the Claude sidebar: get its id from list_sections, then call move_sessions with session_ids ["self"]. Skip this when there is no such section or no sidebar tool.';
 
@@ -3003,7 +3024,8 @@ function planningDay(day) {
 }
 
 /* Opens a new Claude session in the doNext folder with the request filled in, so I start it with Enter
-   and watch Claude plan. In the app the helper turns "donext" into the folder's path. */
+   and watch Claude plan. Planning never runs in the background: when Claude doesn't open, a dialog says
+   how to fix that and how to start the plan by hand. Returns whether Claude opened. */
 async function planInNewSession(payload) {
   const { label, how, ...request } = payload;
   const day = planningDay(request.day || todayKey());
@@ -3011,9 +3033,38 @@ async function planInNewSession(payload) {
     + `Then rename this session to "doNext for ${day}" (set_session_title with session_id "self").\n\n`
     + `The doNext page sent this request: ${JSON.stringify(request)}. ${how || ""} `
     + 'Read the skill\'s SKILL.md and follow the flow its "Which flow" table gives for it.';
-  await newDoNextSession(message);
-  toast("Press Enter in Claude to start.", { done: true });
-  return "session";
+  state.planMessage = message;
+  const outcome = await openClaudeLink(doNextSessionLink(message));
+  if (outcome === "opened") toast("Press Enter in Claude to start.", { done: true });
+  else showPlanHelp(outcome);
+  return outcome === "opened";
+}
+
+/* What to do when Claude didn't open for planning: start the plan by hand now, then fix the button. */
+const PLAN_HELP = {
+  nohelper: ["Claude didn't open", "The doNext helper isn't running, so the button can't open Claude.", "Quit Claude (⌘Q) and reopen it. That loads the helper. If it still doesn't work, tell Claude “fix the doNext helper”."],
+  noclaude: ["Claude didn't open", "macOS couldn't open the Claude app.", "Check that Claude is in your Applications folder, open it once, then press the button again."],
+  unsure: ["Claude didn't open?", "Look for a new session in Claude's Code tab, with the request already filled in. If there is none, start it yourself.", "Quit Claude (⌘Q) and reopen it, then try again. If it still doesn't work, tell Claude “fix the doNext helper”."],
+};
+function showPlanHelp(reason) {
+  const [title, what, fix] = PLAN_HELP[reason];
+  const dialog = document.getElementById("plan-help");
+  dialog.innerHTML = `
+    <h2 id="plan-help-title">${esc(title)}</h2>
+    <p>${esc(what)}</p>
+    <h3>Start the plan now</h3>
+    <ol><li>Open Claude and start a new local session in the Code tab.</li><li>Paste this request and press Enter.</li></ol>
+    <textarea id="plan-help-message" readonly rows="4" aria-label="Request to paste in Claude">${esc(state.planMessage || "Plan my day with the donext skill.")}</textarea>
+    <h3>Fix the button</h3>
+    <p>${esc(fix)}</p>
+    <div class="row-actions"><button class="pill" data-act="plancopy" autofocus>Copy request</button><button class="pill soft" data-act="planhelpclose">Close</button></div>`;
+  if (!dialog.open) dialog.showModal();
+}
+async function copyPlanRequest() {
+  const field = document.getElementById("plan-help-message");
+  field.focus(); field.select();
+  const copied = await navigator.clipboard.writeText(field.value).then(() => true, () => document.execCommand("copy"));
+  document.querySelector('[data-act="plancopy"]').textContent = copied ? "Copied" : "Press ⌘C to copy";
 }
 
 /* Runs a request in the background on this Mac, with nobody watching. */
@@ -3593,14 +3644,14 @@ document.addEventListener("click", ev => {
   if (act === "toggledone") { state.showDone = !state.showDone; return render(); }
   if (act === "refreshsource") { toggleMenu(false); return runInBackground({ label: `Refresh ${b.dataset.name}`, request: "refresh_source", source: b.dataset.source, how: "Refresh only this source on doNext, as the donext skill describes for refresh_source." }, `Asked Claude to refresh ${b.dataset.name}`); }
   if (act === "runsync") { toggleMenu(false); return runInBackground({ label: "Sync doNext now", request: "run_sync" }, "Syncing GitHub and sessions"); }
-  if (act === "runcollect") { toggleMenu(false); return runInBackground({ label: "Full refresh of doNext", request: "full_refresh" }, "Refreshing everything"); }
+  if (act === "runcollect") { toggleMenu(false); return planInNewSession({ label: "Refresh everything and replan today", request: "full_refresh", day: todayKey() }); }
   if (act === "planday") {
-    state.planAskedOn = todayKey();
-    state.planVia = "asking";
-    planInNewSession({ label: "Plan my day", request: "full_refresh", day: todayKey(), how: "Today has no plan yet: collect every source and plan today." })
-      .then(via => { if (via) state.planVia = via; else state.planAskedOn = null; render(); });
-    return render();
+    return planInNewSession({ label: "Plan my day", request: "full_refresh", day: todayKey(), how: "Today has no plan yet: collect every source and plan today." })
+      .then(opened => { state.planAskedOn = opened ? todayKey() : null; render(); });
   }
+  if (act === "planhelp") { state.planAskedOn = null; render(); return showPlanHelp("unsure"); }
+  if (act === "planhelpclose") return document.getElementById("plan-help").close();
+  if (act === "plancopy") return copyPlanRequest();
   if (act === "capture") { state.capturing = !state.capturing; state.focusCapture = state.capturing; return render(); }
   if (act === "sheet") return goTo(b.dataset.sheet);
   if (act === "settingspane") { state.settingsPane = b.dataset.key; state.openSource = null; return renderPage(); }

@@ -38,9 +38,7 @@ Collect
 
 Write
 11. python3 page_data.py writes $D prints the ops: send them exactly as printed in one db_write (over 50 ops: several, 2 seconds apart). If it is refused because a document changed, redo steps 2, 3, 5, 6, 10a and 11 once (keep $D/asks.json).
-12. Page requests. The page queues these when it can't reach the doNext helper on this Mac, as in a browser. Take each of "newRequests" with kind "full_refresh", "replan_day", "refresh_source" or "run_sync", oldest first (leave "set_sync_hours" alone: a background run can't change its own schedule). Claim it first: db_write "update" requests/<id>, with its version, with {"status": "taken", "takenAt": <now>}; if that is refused, another run has it, so skip it. Then:
-   - "full_refresh" (Plan my day, or Full refresh): follow `PLANNING.md` in this folder from the top, for today. This run has no one to ask: where it says to stop and tell the owner, write `config/status` as it says, then finish the request as failed with the reason.
-   - "replan_day": `PLANNING.md`, section "Replan".
+12. Page requests. The page queues these when it can't reach the doNext helper on this Mac, as in a browser. Take each of "newRequests" with kind "refresh_source" or "run_sync", oldest first. Leave the other kinds alone: a background run can't change its own schedule ("set_sync_hours"), and planning ("full_refresh", "replan_day") only runs in a session the owner starts. Claim it first: db_write "update" requests/<id>, with its version, with {"status": "taken", "takenAt": <now>}; if that is refused, another run has it, so skip it. Then:
    - "refresh_source": "Refresh one source" in `SKILL.md`, for its "source"; github, sessions and calendar were already done by this run.
    - "run_sync": this run was the sync; nothing more to do.
    Finish each with db_write "update" requests/<id>, with its version: {"status": "done", "doneAt": <now>}, or {"status": "failed", "doneAt": <now>, "error": <the reason>}.
